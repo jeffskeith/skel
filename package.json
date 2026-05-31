@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "build:css": "tailwindcss -i public/css/input.css -o public/css/app.css",
+    "watch:css": "tailwindcss -i public/css/input.css -o public/css/app.css --watch",
+    "serve": "bash scripts/serve.sh"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}

@@ -1,0 +1,8 @@
+.env
+vendor/
+node_modules/
+.phpunit.result.cache
+var/cache/
+var/*.sql
+db/data_backup_*.sql
+*:Zone.Identifier

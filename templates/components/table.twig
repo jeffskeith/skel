@@ -1,0 +1,36 @@
+<div class="overflow-x-auto" tabindex="0" role="region" aria-label="{{ caption }}">
+    <table class="w-full min-w-[32rem] text-left text-sm">
+        <caption class="sr-only">{{ caption }}</caption>
+        <thead class="border-y border-slate-200 bg-slate-100 text-slate-700">
+            <tr>
+                {% for key, label in columns %}
+                    <th scope="col"{% if query.sort == key %} aria-sort="{{ query.direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %} class="px-4 py-2 sm:px-6">
+                        <a href="{{ query.sortUrl(path, key) }}" class="inline-flex min-h-9 items-center gap-2 rounded font-semibold hover:text-teal-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                            {{ label }}
+                            {% if query.sort == key %}
+                                <span aria-hidden="true">{{ query.direction == 'asc' ? '↑' : '↓' }}</span>
+                            {% else %}
+                                <span aria-hidden="true" class="text-slate-500">↕</span>
+                            {% endif %}
+                        </a>
+                    </th>
+                {% endfor %}
+                {% if has_actions|default(false) %}
+                    <th scope="col" class="px-4 py-2 text-right font-semibold sm:px-6">Actions</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+            {% for row in rows %}
+                <tr class="hover:bg-slate-50">
+                    {% for key in columns|keys %}
+                        <td class="px-4 py-3 text-slate-800 sm:px-6">{% block cell %}{{ row[key] }}{% endblock %}</td>
+                    {% endfor %}
+                    {% if has_actions|default(false) %}
+                        <td class="px-4 py-2 text-right sm:px-6">{% block row_actions %}{% endblock %}</td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

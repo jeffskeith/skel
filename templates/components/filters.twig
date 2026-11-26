@@ -1,0 +1,17 @@
+{% import 'components/controls.twig' as controls %}
+<form method="get" action="{{ path }}" class="mt-4 flex flex-wrap items-end gap-3" role="search">
+    <input type="hidden" name="sort" value="{{ query.sort }}">
+    <input type="hidden" name="dir" value="{{ query.direction }}">
+    <div class="min-w-36 flex-1">
+        {{ controls.field({name: 'q', id: search_id, label: 'Search', type: 'search', placeholder: search_placeholder|default(''), maxlength: 100, value: query.search}) }}
+    </div>
+    {% for field in filter_fields %}
+        <div class="min-w-32">
+            {{ controls.field(field|merge({value: query.filters[field.name]|default('')})) }}
+        </div>
+    {% endfor %}
+    {{ controls.button('Apply', 'secondary') }}
+    {% if query.search or query.filters|filter(value => value != '') %}
+        {{ controls.link('Clear', query.url(path, {q: null, page: 1}|merge(query.filters|map(value => null)))) }}
+    {% endif %}
+</form>

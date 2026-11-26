@@ -1,0 +1,16 @@
+{% extends 'layout/base.twig' %}
+{% import 'components/controls.twig' as controls %}
+
+{% block title %}Remove record · {{ app_name }}{% endblock %}
+
+{% block content %}
+    <section class="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="remove-title">
+        <h1 id="remove-title" class="text-2xl font-semibold tracking-tight text-slate-950">Remove {{ row.name }}?</h1>
+        <p class="mt-2 text-sm leading-6 text-slate-600">This removes sample record {{ row.id }} from your session.</p>
+        <form method="post" action="{{ components_path }}/{{ row.id }}/remove" class="mt-6 flex flex-wrap gap-2">
+            {{ controls.csrf(csrf_token) }}
+            {{ controls.link('Cancel', components_path) }}
+            {{ controls.button('Remove record', 'danger') }}
+        </form>
+    </section>
+{% endblock %}

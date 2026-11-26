@@ -27,6 +27,26 @@ npm run serve
 
 Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) for the sample home page. `GET /health` returns `{"status":"ok"}` and checks only that the application can respond. The home and health routes do not need MySQL. Use `bash scripts/serve.sh` to start the same development server without npm, and `npm run watch:css` to rebuild Tailwind as you edit templates. Use `public/` as the document root and route application requests to `public/index.php` when configuring a deployment web server.
 
+### Component demo
+
+Open [http://127.0.0.1:8080/components](http://127.0.0.1:8080/components) after starting the app. The demo uses PHP sessions for its sample records and works without MySQL. Enable PHP's session extension and configure writable session storage for the web process.
+
+- Click **ID**, **Name**, or **Status** to sort, and click the active column again to reverse direction. Use **Next** to see server-side pagination.
+- Search by name or ID and filter by status. Search for a value such as `no-match` to see the empty state.
+- Add a record to see the success flash. Submit an empty name or leave the status unselected to see inline server validation errors. The form retains any values you entered.
+- Select **Remove** to open a confirmation dialog. Cancel with the button or Escape, or confirm to remove the record and see the flash. With JavaScript disabled, **Remove** opens a confirmation page that submits the same protected POST.
+
+Records added or removed in one session are independent of other sessions. A new private browsing session starts with the original samples.
+
+### Reuse the components
+
+- Use `App\Ui\TableQuery::fromQuery()` with a list of sortable data column keys, including the ID, and optional allowlists for GET filters. Pass the query and columns to `components/table.twig`. Override the table's `cell` and `row_actions` blocks as needed. The separate Actions header has no sort control.
+- Count the filtered results and call `$query->paginate($total, $perPage)`. Use the page's `offset` and `limit` when fetching rows and pass it to `components/pagination.twig`. For SQL-backed lists, map the sort key to a known column expression and bind search and filter values. `components/filters.twig` renders the GET controls and resets pagination when filters change.
+- Import `components/controls.twig` for labelled inputs, selects, buttons, links, and hidden CSRF fields. Field options include `name`, `label`, `value`, `help`, and `error`. Use `App\Ui\Form` for server-side required-text and allowed-choice checks. Render `components/empty.twig` when a list has no results.
+- Add `SessionMiddleware`, body parsing, and `CsrfMiddleware` to groups that use session-backed actions, in that request execution order. Slim's `add()` calls register them in reverse order, as shown in `config/routes.php`. Read the token from the request attribute keyed by `CsrfMiddleware::class` and render it with the `csrf()` macro on mutating forms. The middleware requires a matching session token for those requests and returns 403 for missing or invalid tokens.
+- Use `App\Ui\Flash` with the request's `Session::class` attribute. Queue a message before redirecting, consume it in the destination request, and pass it to `components/flash.twig`. The template supports success, error, warning, and info.
+- Include `components/confirm.twig` and load `/js/confirm.js` for a confirmation dialog. Give the trigger link a `data-confirm-dialog` matching the dialog ID and, optionally, a `data-confirm-item` label. Use a link to a read-only, same-origin confirmation page and accept a protected POST at that same URL. Both confirmation views should submit the CSRF token.
+
 ### Configuration and errors
 
 Process environment variables override `.env` values. `.env` is optional. By default, the server binds to `127.0.0.1:8080` and the app uses production error pages. Set `HOST` and `PORT` to change the bind address, `APP_NAME` to set the page title and header, and `APP_ENV=development` for safe diagnostic details on unexpected errors. Production error pages show a generic status. Monolog sends unexpected errors to stderr with the exception type, file name, and line. It excludes exception messages, trace arguments, and request data.
@@ -101,7 +121,7 @@ Run the configuration and HTTP suites as soon as Composer dependencies are insta
 vendor/bin/phpunit --testsuite Unit,HTTP
 ```
 
-`Unit` covers defaults, environment file selection, process variable precedence, port validation, and test database configuration guards. `HTTP` covers the home page, health response, 404 and 405 responses, and 500 responses and log redaction in development, testing, and production modes.
+`Unit` covers configuration, database guards, table query normalization, pagination, and form validation. `HTTP` covers the home page, health response, 404, 405, and 500 responses, log redaction, and the demo's listing, form, flash, CSRF, and confirmation flows.
 
 Run the MySQL suite after configuring the `skel_test` database and its scoped account as described above. The suite requires `TEST_DB_NAME=skel_test` and `TEST_DB_USER=skel_test`. It checks the selected schema and test account grants, runs a native prepared statement, and runs the testing migrations twice to confirm that the second run leaves migration history unchanged. It can apply pending migrations to `skel_test`.
 
@@ -141,15 +161,13 @@ Configure the fresh checkout's `.env.test` for an existing `skel_test` account, 
 
 - `config/` registers service definitions and routes. Add application routes in `config/routes.php`.
 - `src/` contains the application factory, settings, controller, error handler, and PDO factory.
-- `templates/` contains Twig views. `templates/layout/` provides the base layout and reusable header, navigation, and footer.
+- `templates/` contains Twig views. `templates/layout/` provides the shared layout, and `templates/components/` contains the reusable UI templates and demo views.
 - `resources/css/input.css` is the Tailwind input. The build writes `public/css/app.css`.
 - `public/` is the web root and contains the Slim front controller.
 - `tests/` contains the PHPUnit unit, HTTP, and MySQL integration suites.
 
 ## Roadmap
 
-- Add reusable tables sortable by data and ID, with unsortable action columns, plus pagination.
-- Add flash messages, CSRF protection, and form validation.
 - Add a project initialization script for setting up new applications from the skeleton.
 
 CI and authentication are deferred.

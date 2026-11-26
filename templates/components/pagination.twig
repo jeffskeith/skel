@@ -1,0 +1,23 @@
+<div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-4 sm:px-6">
+    <p class="text-sm tabular-nums text-slate-600">{{ page.firstItem }}–{{ page.lastItem }} of {{ page.total }}</p>
+    {% if page.last > 1 %}
+        <nav aria-label="Pagination">
+            <ul class="flex flex-wrap items-center gap-1 text-sm font-medium">
+                {% set link_style = 'inline-flex min-h-9 items-center rounded-md px-2.5 text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700' %}
+                {% if page.number > 1 %}
+                    <li><a class="{{ link_style }}" href="{{ query.url(path, {page: page.number - 1}) }}" rel="prev">Previous</a></li>
+                {% endif %}
+                {% for number in page.nearby() %}
+                    {% if number == page.number %}
+                        <li><span class="inline-flex min-h-9 items-center rounded-md bg-teal-50 px-3 font-semibold text-teal-900" aria-current="page" aria-label="Page {{ number }}">{{ number }}</span></li>
+                    {% else %}
+                        <li><a class="{{ link_style }}" href="{{ query.url(path, {page: number}) }}" aria-label="Page {{ number }}">{{ number }}</a></li>
+                    {% endif %}
+                {% endfor %}
+                {% if page.number < page.last %}
+                    <li><a class="{{ link_style }}" href="{{ query.url(path, {page: page.number + 1}) }}" rel="next">Next</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>

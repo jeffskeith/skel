@@ -1,0 +1,10 @@
+{% import 'components/controls.twig' as controls %}
+<div class="px-6 py-12 text-center">
+    <h3 class="font-semibold text-slate-900">{{ heading }}</h3>
+    {% if message|default('') %}
+        <p class="mt-1 text-sm text-slate-600">{{ message }}</p>
+    {% endif %}
+    {% if action_url|default('') and action_label|default('') %}
+        <div class="mt-4">{{ controls.link(action_label, action_url) }}</div>
+    {% endif %}
+</div>

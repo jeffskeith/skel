@@ -1,0 +1,56 @@
+{% macro button_classes(variant = 'primary') %}
+{{- 'inline-flex min-h-10 items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ' -}}
+{%- if variant == 'secondary' -%}
+    {{- 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100 focus-visible:outline-teal-700' -}}
+{%- elseif variant == 'danger' -%}
+    {{- 'border-red-700 bg-red-700 text-white hover:bg-red-800 focus-visible:outline-red-700' -}}
+{%- elseif variant == 'danger-quiet' -%}
+    {{- 'border-transparent text-red-700 hover:bg-red-50 focus-visible:outline-red-700' -}}
+{%- else -%}
+    {{- 'border-teal-700 bg-teal-700 text-white hover:bg-teal-800 focus-visible:outline-teal-700' -}}
+{%- endif -%}
+{% endmacro %}
+
+{% macro button(label, variant = 'primary', type = 'submit') %}
+    <button type="{{ type }}" class="{{ _self.button_classes(variant) }}">{{ label }}</button>
+{% endmacro %}
+
+{% macro link(label, href, variant = 'secondary') %}
+    <a href="{{ href }}" class="{{ _self.button_classes(variant) }}">{{ label }}</a>
+{% endmacro %}
+
+{% macro csrf(token) %}
+    <input type="hidden" name="_csrf" value="{{ token }}">
+{% endmacro %}
+
+{% macro field(field) %}
+    {% set id = field.id|default(field.name) %}
+    {% set described = [(field.help|default('') ? id ~ '-help' : ''), (field.error|default('') ? id ~ '-error' : '')]|filter(value => value != '') %}
+    {% set classes = 'min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 ' ~ (field.error|default('') ? 'border-red-600' : 'border-slate-300') %}
+    {% set attributes -%}
+        id="{{ id }}" name="{{ field.name }}" class="{{ classes }}"
+        {%- if field.required|default(false) %} required{% endif %}
+        {%- if field.error|default('') %} aria-invalid="true"{% endif %}
+        {%- if described %} aria-describedby="{{ described|join(' ') }}"{% endif %}
+    {%- endset %}
+    <div>
+        <label for="{{ id }}" class="mb-1.5 block text-sm font-semibold text-slate-800">{{ field.label }}</label>
+        {% if field.options is defined %}
+            <select {{ attributes }}>
+                {% for value, label in field.options %}
+                    <option value="{{ value }}"{% if (value ~ '') is same as(field.value|default('') ~ '') %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        {% else %}
+            <input {{ attributes }} type="{{ field.type|default('text') }}" value="{{ field.value|default('') }}"
+                {% if field.maxlength is defined %} maxlength="{{ field.maxlength }}"{% endif %}
+                {% if field.placeholder is defined %} placeholder="{{ field.placeholder }}"{% endif %}>
+        {% endif %}
+        {% if field.help|default('') %}
+            <p id="{{ id }}-help" class="mt-1.5 text-sm text-slate-600">{{ field.help }}</p>
+        {% endif %}
+        {% if field.error|default('') %}
+            <p id="{{ id }}-error" class="mt-1.5 text-sm font-medium text-red-800">{{ field.error }}</p>
+        {% endif %}
+    </div>
+{% endmacro %}

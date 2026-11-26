@@ -6,7 +6,6 @@ PROJECT_DESCRIPTION
 
 1. Copy this directory and rename it as your new project.
 2. Update placeholders in config files:
-   - `init.prompt` - change `PROJECT_NAME` to your app name.
    - `composer.json` - change `jeffskeith/PROJECT_NAME` and description.
    - `.env.example` - set your `DB_NAME` and other vars.
    - `phpunit.xml` - change test suite name and `DB_NAME`.

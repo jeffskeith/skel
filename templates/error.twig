@@ -1,0 +1,11 @@
+{% extends 'layout/base.twig' %}
+
+{% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+    <h1 class="text-4xl font-semibold tracking-tight">{{ heading }}</h1>
+    <a href="/" class="mt-5 inline-block rounded font-medium text-teal-800 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700">Return home</a>
+    {% if details %}
+        <p class="mt-6 break-words rounded-lg border border-slate-200 bg-white p-4 font-mono text-sm">{{ details.type }} at {{ details.file }}:{{ details.line }}</p>
+    {% endif %}
+{% endblock %}

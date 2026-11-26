@@ -4,8 +4,8 @@
     "npm": ">=10"
   },
   "scripts": {
-    "build:css": "tailwindcss -i public/css/input.css -o public/css/app.css",
-    "watch:css": "tailwindcss -i public/css/input.css -o public/css/app.css --watch",
+    "build:css": "tailwindcss -i resources/css/input.css -o public/css/app.css",
+    "watch:css": "tailwindcss -i resources/css/input.css -o public/css/app.css --watch",
     "serve": "bash scripts/serve.sh"
   },
   "devDependencies": {

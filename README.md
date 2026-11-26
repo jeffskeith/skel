@@ -1,6 +1,6 @@
 # skel
 
-A reusable PHP and MySQL application skeleton. Phase 1 provides the dependency baseline for Slim, Twig, Tailwind, PHP-DI, Guzzle, Dotenv, Monolog, Phinx, and PHPUnit. The web application, database setup, CSS entry point, and test suite are planned for later phases.
+A reusable PHP and MySQL application skeleton. The starter includes a Slim and Twig web application, with PHP-DI service wiring, Dotenv configuration, Monolog error logging, and a Tailwind layout.
 
 ## Install dependencies
 
@@ -17,16 +17,33 @@ composer check-platform-reqs
 
 Keep `composer.lock` and `package-lock.json` under version control so every clone installs the same dependency versions. Composer resolves against PHP 8.3.0, while `composer check-platform-reqs` checks the PHP runtime and extensions actually installed. When creating an application from this skeleton, update the package name and description in `composer.json` and refresh the lockfile metadata with `composer update --lock`.
 
-## Planned application setup
+## Run locally
 
-The development database will be `skel_dev` and the test database will be `skel_test`, each with separate credentials scoped to its own database. Supply real credentials and secrets through local ignored configuration or environment variables. Phase 1 requires no database provisioning.
+```bash
+cp -n .env.example .env
+npm run build:css
+npm run serve
+```
 
-The planned layout uses `config/` for configuration and routes, `public/` for the web root, `src/` for PHP code, `templates/` for Twig views, `resources/css/` for Tailwind source, `db/migrations/` for Phinx migrations, and `tests/` for PHPUnit suites. Once those entry points are in place, use `npm run serve` or `bash scripts/serve.sh` to start the web server, `npm run build:css` or `npm run watch:css` for Tailwind, and `./vendor/bin/phpunit` for tests.
+Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) for the sample home page. `GET /health` returns `{"status":"ok"}` and checks only that the application can respond. The home and health routes do not need MySQL. Use `bash scripts/serve.sh` to start the same development server without npm, and `npm run watch:css` to rebuild Tailwind as you edit templates. Use `public/` as the document root and route application requests to `public/index.php` when configuring a deployment web server.
+
+### Configuration and errors
+
+Process environment variables override `.env` values. `.env` is optional. By default, the server binds to `127.0.0.1:8080` and the app uses production error pages. Set `HOST` and `PORT` to change the bind address, `APP_NAME` to set the page title and header, and `APP_ENV=development` for safe diagnostic details on unexpected errors. Production error pages show a generic status. Monolog sends unexpected errors to stderr with the exception type, file name, and line. It excludes exception messages, trace arguments, and request data.
+
+PHP-DI opens a PDO connection only when code requests it. Supply `DB_NAME`, `DB_USER`, and `DB_PASS` at that point, with `DB_HOST` and `DB_PORT` if the defaults are unsuitable. The planned development database is `skel_dev`, and the planned test database is `skel_test`, each with separately scoped credentials. Keep credentials and secrets in the environment or ignored local files. Database provisioning, test isolation, and migrations are planned for Phase 3.
+
+### Project structure
+
+- `config/` registers service definitions and routes. Add application routes in `config/routes.php`.
+- `src/` contains the application factory, settings, controller, error handler, and PDO factory.
+- `templates/` contains Twig views. `templates/layout/` provides the base layout and reusable header, navigation, and footer.
+- `resources/css/input.css` is the Tailwind input. The build writes `public/css/app.css`.
+- `public/` is the web root and contains the Slim front controller.
 
 ## Roadmap
 
-- Add the Slim application bootstrap, centralized configuration, routing, error handling and logging, plus a responsive Twig home page and reusable navigation templates.
-- Add PDO setup, separate development and test configuration, repeatable Phinx migrations, automated tests, and a health endpoint.
+- Add separate development and test database configuration, repeatable Phinx migrations, and automated tests.
 - Add reusable tables sortable by data and ID, with unsortable action columns, plus pagination.
 - Add flash messages, CSRF protection, and form validation.
 - Add a project initialization script for setting up new applications from the skeleton.

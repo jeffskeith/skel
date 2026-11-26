@@ -1,6 +1,8 @@
 .env
+.env.test
 vendor/
 node_modules/
+/public/css/app.css
 .phpunit.result.cache
 var/cache/
 var/*.sql

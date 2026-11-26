@@ -93,17 +93,61 @@ Both environments use versioned files in `db/migrations/` and track applied vers
 
 Add new migrations as timestamped files in `db/migrations/` and keep applied files unchanged. The wrapper serializes commands on the same schema with a MySQL advisory lock. If a migration fails after a DDL statement, inspect both the schema and the recorded versions before retrying because MySQL DDL can commit even when the migration fails.
 
-### Project structure
+## Run the tests
+
+Run the configuration and HTTP suites as soon as Composer dependencies are installed. They use temporary configuration fixtures and send requests directly through Slim, so they need no MySQL server, database credentials, compiled CSS, or running web server.
+
+```bash
+vendor/bin/phpunit --testsuite Unit,HTTP
+```
+
+`Unit` covers defaults, environment file selection, process variable precedence, port validation, and test database configuration guards. `HTTP` covers the home page, health response, 404 and 405 responses, and 500 responses and log redaction in development, testing, and production modes.
+
+Run the MySQL suite after configuring the `skel_test` database and its scoped account as described above. The suite requires `TEST_DB_NAME=skel_test` and `TEST_DB_USER=skel_test`. It checks the selected schema and test account grants, runs a native prepared statement, and runs the testing migrations twice to confirm that the second run leaves migration history unchanged. It can apply pending migrations to `skel_test`.
+
+```bash
+vendor/bin/phpunit --testsuite MySQL
+vendor/bin/phpunit
+```
+
+The second command runs all three suites. The MySQL suite fails with a generic diagnostic if the test connection cannot be established. Check the server and the effective `TEST_DB_*` configuration locally. PHPUnit forces `APP_ENV=testing` for both commands.
+
+### Verify a fresh checkout
+
+In a fresh checkout, install dependencies using the lockfiles, validate the platform, build the stylesheet, and run the suites that work without a server.
+
+```bash
+composer install
+npm ci
+composer validate --strict
+composer check-platform-reqs
+npm run build:css
+vendor/bin/phpunit --testsuite Unit,HTTP
+```
+
+To exercise the web entry point, start it with `npm run serve` and make these requests from another terminal. The expected status codes are 200 for the home page, CSS, and health endpoint, 404 for the missing path, and 405 with `Allow: GET` for `POST /health`.
+
+```bash
+curl -i http://127.0.0.1:8080/
+curl -I http://127.0.0.1:8080/css/app.css
+curl -i http://127.0.0.1:8080/health
+curl -i http://127.0.0.1:8080/missing
+curl -i -X POST http://127.0.0.1:8080/health
+```
+
+Configure the fresh checkout's `.env.test` for an existing `skel_test` account, or supply its `TEST_DB_*` settings via the process environment. Then run `vendor/bin/phpunit` to verify the full installation.
+
+## Project structure
 
 - `config/` registers service definitions and routes. Add application routes in `config/routes.php`.
 - `src/` contains the application factory, settings, controller, error handler, and PDO factory.
 - `templates/` contains Twig views. `templates/layout/` provides the base layout and reusable header, navigation, and footer.
 - `resources/css/input.css` is the Tailwind input. The build writes `public/css/app.css`.
 - `public/` is the web root and contains the Slim front controller.
+- `tests/` contains the PHPUnit unit, HTTP, and MySQL integration suites.
 
 ## Roadmap
 
-- Add automated tests and verify the full fresh-clone setup.
 - Add reusable tables sortable by data and ID, with unsortable action columns, plus pagination.
 - Add flash messages, CSRF protection, and form validation.
 - Add a project initialization script for setting up new applications from the skeleton.

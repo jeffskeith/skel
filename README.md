@@ -31,7 +31,67 @@ Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) for the sample home page. 
 
 Process environment variables override `.env` values. `.env` is optional. By default, the server binds to `127.0.0.1:8080` and the app uses production error pages. Set `HOST` and `PORT` to change the bind address, `APP_NAME` to set the page title and header, and `APP_ENV=development` for safe diagnostic details on unexpected errors. Production error pages show a generic status. Monolog sends unexpected errors to stderr with the exception type, file name, and line. It excludes exception messages, trace arguments, and request data.
 
-PHP-DI opens a PDO connection only when code requests it. Supply `DB_NAME`, `DB_USER`, and `DB_PASS` at that point, with `DB_HOST` and `DB_PORT` if the defaults are unsuitable. The planned development database is `skel_dev`, and the planned test database is `skel_test`, each with separately scoped credentials. Keep credentials and secrets in the environment or ignored local files. Database provisioning, test isolation, and migrations are planned for Phase 3.
+PHP-DI opens a PDO connection only when code requests it. The factory sets `utf8mb4`, enables exception mode, and uses native prepared statements. Bind application data values as parameters in SQL queries.
+
+## Set up MySQL
+
+### Provision local databases and accounts
+
+Use MySQL 8.0.18 or newer. The provisioning SQL creates `skel_dev` and `skel_test` with separate accounts of the same names at `127.0.0.1`. Each account has only data access and migration privileges within its own schema, without global grants or grant authority. Run these commands from the repository root using a MySQL administrator. The example assumes local socket authentication with `sudo mysql`.
+
+```bash
+sudo mysql --table <<'SQL'
+SELECT SCHEMA_NAME FROM information_schema.SCHEMATA
+WHERE SCHEMA_NAME IN ('skel_dev', 'skel_test');
+SELECT User, Host FROM mysql.user WHERE User IN ('skel_dev', 'skel_test');
+SELECT @@GLOBAL.partial_revokes;
+SQL
+```
+
+Continue only if neither query lists an existing database or account. On the default `partial_revokes=OFF` setting, run:
+
+```bash
+sudo mysql --batch < db/provision.sql
+```
+
+If `partial_revokes=ON`, MySQL already treats underscores literally in database grants. For that setting, run:
+
+```bash
+sed 's/\\_/_/g' db/provision.sql | sudo mysql --batch
+```
+
+Save the two generated passwords securely from the terminal. The script is for first-time provisioning. MySQL commits these statements individually, so if provisioning stops partway through, inspect the databases and users before taking any further action.
+
+### Configure development and testing
+
+```bash
+umask 077
+cp -n .env.example .env
+cp -n .env.test.example .env.test
+chmod 600 .env .env.test
+```
+
+- In `.env`, set `DB_NAME=skel_dev`, `DB_USER=skel_dev`, and `DB_PASS` to the generated development password. Update any sample values in an existing file.
+- In `.env.test`, set `TEST_DB_NAME=skel_test`, `TEST_DB_USER=skel_test`, and `TEST_DB_PASS` to the generated test password.
+- Both profiles default to `127.0.0.1:3306`. Set `DB_HOST` and `DB_PORT` or `TEST_DB_HOST` and `TEST_DB_PORT` for a different local address. Keep credentials in these ignored files or supply them as process environment variables. Use Dotenv quoting for special characters in file values.
+
+The PHPUnit configuration forces `APP_ENV=testing`, even if a caller exported another value. Testing reads `.env.test` and uses only `TEST_DB_*` for PDO. It rejects a target other than `skel_test` before connecting and never falls back to development credentials. The scoped MySQL test account supplies a second boundary.
+
+### Run and inspect migrations
+
+```bash
+php scripts/migrate.php development status
+php scripts/migrate.php development migrate
+php scripts/migrate.php development status
+
+php scripts/migrate.php testing status
+php scripts/migrate.php testing migrate
+php scripts/migrate.php testing status
+```
+
+Both environments use versioned files in `db/migrations/` and track applied versions in their own `phinxlog` table. The starting migration records a baseline without creating application tables. The first status check creates migration history if needed and reports `down` with exit code `3` for pending migrations. After a successful migration, status reports `up` with exit code `0`. Repeating `migrate` skips applied versions. Phinx reports exit code `2` if an applied migration file is missing.
+
+Add new migrations as timestamped files in `db/migrations/` and keep applied files unchanged. The wrapper serializes commands on the same schema with a MySQL advisory lock. If a migration fails after a DDL statement, inspect both the schema and the recorded versions before retrying because MySQL DDL can commit even when the migration fails.
 
 ### Project structure
 
@@ -43,7 +103,7 @@ PHP-DI opens a PDO connection only when code requests it. Supply `DB_NAME`, `DB_
 
 ## Roadmap
 
-- Add separate development and test database configuration, repeatable Phinx migrations, and automated tests.
+- Add automated tests and verify the full fresh-clone setup.
 - Add reusable tables sortable by data and ID, with unsortable action columns, plus pagination.
 - Add flash messages, CSRF protection, and form validation.
 - Add a project initialization script for setting up new applications from the skeleton.

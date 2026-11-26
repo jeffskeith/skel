@@ -15,33 +15,52 @@ use InvalidArgumentException;
 
 final readonly class Settings
 {
-    private function __construct(private RepositoryInterface $environment)
+    private function __construct(private RepositoryInterface $environment, private string $mode)
     {
     }
 
-    public static function load(string $root): self
+    public static function load(string $root, ?string $mode = null): self
     {
-        $environment = RepositoryBuilder::createWithNoAdapters()
+        $environment = self::repository();
+        $mode ??= $environment->get('APP_ENV');
+
+        if ($mode !== 'testing') {
+            Dotenv::create($environment, $root)->safeLoad();
+            $mode ??= $environment->get('APP_ENV') ?? 'production';
+        }
+
+        if ($mode === 'testing') {
+            $environment = self::repository();
+            Dotenv::create($environment, $root, '.env.test')->safeLoad();
+        }
+
+        return new self($environment, $mode);
+    }
+
+    private static function repository(): RepositoryInterface
+    {
+        return RepositoryBuilder::createWithNoAdapters()
             ->addReader(PutenvAdapter::class)
             ->addReader(EnvConstAdapter::class)
             ->addReader(ServerConstAdapter::class)
             ->addAdapter(ArrayAdapter::class)
             ->immutable()
             ->make();
-
-        Dotenv::create($environment, $root)->safeLoad();
-
-        return new self($environment);
     }
 
     public function get(string $name, string $default = ''): string
     {
-        return $this->environment->get($name) ?? $default;
+        return $name === 'APP_ENV' ? $this->mode : ($this->environment->get($name) ?? $default);
     }
 
     public function isDevelopment(): bool
     {
-        return $this->get('APP_ENV', 'production') === 'development';
+        return $this->mode === 'development';
+    }
+
+    public function isTesting(): bool
+    {
+        return $this->mode === 'testing';
     }
 
     public function port(string $name, int $default): int

@@ -10,20 +10,27 @@ use PDO;
 
 final class PdoFactory
 {
+    public const TEST_DATABASE = 'skel_test';
+
     public static function create(Settings $settings): PDO
     {
-        $host = $settings->get('DB_HOST', '127.0.0.1');
-        $port = $settings->port('DB_PORT', 3306);
-        $database = $settings->get('DB_NAME');
-        $user = $settings->get('DB_USER');
-        $password = $settings->get('DB_PASS');
+        $prefix = $settings->isTesting() ? 'TEST_DB_' : 'DB_';
+        $host = $settings->get($prefix . 'HOST', '127.0.0.1');
+        $port = $settings->port($prefix . 'PORT', 3306);
+        $database = $settings->get($prefix . 'NAME');
+        $user = $settings->get($prefix . 'USER');
+        $password = $settings->get($prefix . 'PASS');
+
+        if ($settings->isTesting() && $database !== self::TEST_DATABASE) {
+            throw new InvalidArgumentException('TEST_DB_NAME must be skel_test.');
+        }
 
         if ($host === '' || $database === '' || $user === '' || $password === '') {
-            throw new InvalidArgumentException('Configure DB_HOST, DB_NAME, DB_USER, and DB_PASS before using MySQL.');
+            throw new InvalidArgumentException("Configure {$prefix}HOST, {$prefix}NAME, {$prefix}USER, and {$prefix}PASS before using MySQL.");
         }
 
         if (strpbrk($host . $database, ";\0") !== false) {
-            throw new InvalidArgumentException('DB_HOST or DB_NAME contains an invalid character.');
+            throw new InvalidArgumentException("{$prefix}HOST or {$prefix}NAME contains an invalid character.");
         }
 
         return new PDO("mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4", $user, $password, [

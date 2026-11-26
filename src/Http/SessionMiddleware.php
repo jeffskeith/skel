@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Config\Project;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -17,6 +18,7 @@ final class SessionMiddleware implements MiddlewareInterface
         $startedHere = session_status() !== PHP_SESSION_ACTIVE;
         // PHP's session warnings can include the storage path and session ID.
         if ($startedHere && !@session_start([
+            'name' => Project::SESSION_COOKIE ?? session_name(),
             'use_strict_mode' => true,
             'use_only_cookies' => true,
             'use_trans_sid' => false,

@@ -2,6 +2,27 @@
 
 A reusable PHP and MySQL application skeleton. The starter includes a Slim and Twig web application, with PHP-DI service wiring, Dotenv configuration, Monolog error logging, and a Tailwind layout.
 
+<!-- skel-initializer:start -->
+## Initialize a project
+
+The initializer uses Bash, PHP, Git, and GNU coreutils. Run it from the skeleton checkout. It creates the project under the current directory unless you pass an existing directory with `--parent`. Use a lowercase name of up to 27 characters, starting with a letter. Hyphens can separate letters and digits. The name `skel` is reserved.
+
+Preview a project in the skeleton's ignored scratch directory, then generate it without installing dependencies.
+
+```bash
+mkdir -p var/cache
+scripts/new-project.sh --parent var/cache --dry-run sample-app "Sample PHP application"
+scripts/new-project.sh --parent var/cache sample-app "Sample PHP application"
+```
+
+Add `--install` to run `composer install` and `npm ci` from the generated project. If installation fails, the generated project remains in place and you can retry those commands there. An existing destination always causes the initializer to exit without modifying it.
+
+The initializer uses a fixed list of starter files and generates fresh environment files. The private `.env` contains a new application secret, and both private environment files are ignored by Git. The generated Git repository starts on `main` with no commits or remotes and uses the existing global AGENTS.md setup. Local credentials, Git metadata, installed dependencies, and project-local agent configuration are excluded.
+
+For `sample-app`, the database and account names are `sample_app_dev` and `sample_app_test`. The generated README and `db/provision.sql` describe manual provisioning. After provisioning, add the two passwords to the private environment files and run the matching migrations. The initializer makes no MySQL connections.
+
+<!-- skel-initializer:end -->
+
 ## Install dependencies
 
 Use 64-bit PHP 8.3 or a newer PHP 8 release, Composer 2, Node.js 22 or newer, and npm 10 or newer. Enable PDO and PDO MySQL for the application, plus DOM, XML, XMLWriter, and mbstring for PHPUnit. Bash is needed for the local serve command.
@@ -15,7 +36,7 @@ composer validate --strict
 composer check-platform-reqs
 ```
 
-Keep `composer.lock` and `package-lock.json` under version control so every clone installs the same dependency versions. Composer resolves against PHP 8.3.0, while `composer check-platform-reqs` checks the PHP runtime and extensions actually installed. When creating an application from this skeleton, update the package name and description in `composer.json` and refresh the lockfile metadata with `composer update --lock`.
+Keep `composer.lock` and `package-lock.json` under version control so every clone installs the same dependency versions. Composer resolves against PHP 8.3.0, while `composer check-platform-reqs` checks the PHP runtime and extensions actually installed.
 
 ## Run locally
 
@@ -123,6 +144,11 @@ vendor/bin/phpunit --testsuite Unit,HTTP
 
 `Unit` covers configuration, database guards, table query normalization, pagination, and form validation. `HTTP` covers the home page, health response, 404, 405, and 500 responses, log redaction, and the demo's listing, form, flash, CSRF, and confirmation flows.
 
+<!-- skel-initializer:start -->
+The skeleton's Unit suite also tests the initializer using temporary projects under `var/cache/`. Those tests need Bash, Git, and GNU coreutils. They use local stand-ins for the optional package managers and need no network access or MySQL.
+
+<!-- skel-initializer:end -->
+
 Run the MySQL suite after configuring the `skel_test` database and its scoped account as described above. The suite requires `TEST_DB_NAME=skel_test` and `TEST_DB_USER=skel_test`. It checks the selected schema and test account grants, runs a native prepared statement, and runs the testing migrations twice to confirm that the second run leaves migration history unchanged. It can apply pending migrations to `skel_test`.
 
 ```bash
@@ -165,9 +191,5 @@ Configure the fresh checkout's `.env.test` for an existing `skel_test` account, 
 - `resources/css/input.css` is the Tailwind input. The build writes `public/css/app.css`.
 - `public/` is the web root and contains the Slim front controller.
 - `tests/` contains the PHPUnit unit, HTTP, and MySQL integration suites.
-
-## Roadmap
-
-- Add a project initialization script for setting up new applications from the skeleton.
 
 CI and authentication are deferred.

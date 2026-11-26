@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Config\Project;
 use App\Config\Settings;
 use App\Database\PdoFactory;
 use Dotenv\Exception\ExceptionInterface as DotenvException;
@@ -24,10 +25,10 @@ require $root . '/vendor/autoload.php';
 
 try {
     $settings = Settings::load($root, $environment);
-    $database = $environment === 'testing' ? PdoFactory::TEST_DATABASE : 'skel_dev';
+    $database = $environment === 'testing' ? Project::TEST_DATABASE : Project::DEVELOPMENT_DATABASE;
 
     if ($environment === 'development' && $settings->get('DB_NAME') !== $database) {
-        throw new InvalidArgumentException('DB_NAME must be skel_dev for development migrations.');
+        throw new InvalidArgumentException("DB_NAME must be {$database} for development migrations.");
     }
 
     $connection = PdoFactory::create($settings);

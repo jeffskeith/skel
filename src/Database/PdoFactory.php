@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Database;
 
+use App\Config\Project;
 use App\Config\Settings;
 use InvalidArgumentException;
 use PDO;
 
 final class PdoFactory
 {
-    public const TEST_DATABASE = 'skel_test';
+    public const TEST_DATABASE = Project::TEST_DATABASE;
 
     public static function create(Settings $settings): PDO
     {
@@ -22,7 +23,7 @@ final class PdoFactory
         $password = $settings->get($prefix . 'PASS');
 
         if ($settings->isTesting() && $database !== self::TEST_DATABASE) {
-            throw new InvalidArgumentException('TEST_DB_NAME must be skel_test.');
+            throw new InvalidArgumentException('TEST_DB_NAME must be ' . self::TEST_DATABASE . '.');
         }
 
         if ($host === '' || $database === '' || $user === '' || $password === '') {

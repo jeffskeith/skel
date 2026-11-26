@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Config\Project;
 use App\Config\Settings;
 use App\Database\PdoFactory;
 use GuzzleHttp\Client;
@@ -17,7 +18,7 @@ use function DI\factory;
 return [
     Twig::class => factory(static function (Settings $settings): Twig {
         $view = Twig::create(dirname(__DIR__) . '/templates');
-        $view->getEnvironment()->addGlobal('app_name', $settings->get('APP_NAME', 'skel'));
+        $view->getEnvironment()->addGlobal('app_name', $settings->get('APP_NAME', Project::NAME));
 
         return $view;
     }),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Config\Project;
 use App\Config\Settings;
 use App\Database\PdoFactory;
 use InvalidArgumentException;
@@ -71,12 +72,12 @@ final class SettingsTest extends TestCase
 
     public function testDevelopmentLoadsDotenvAndProcessValuesTakePrecedence(): void
     {
-        $this->writeEnvironment('.env', "APP_ENV=development\nAPP_NAME='Fixture app'\nDB_NAME=skel_dev\n");
+        $this->writeEnvironment('.env', "APP_ENV=development\nAPP_NAME='Fixture app'\nDB_NAME=" . Project::DEVELOPMENT_DATABASE . "\n");
 
         $settings = Settings::load($this->directory);
         self::assertTrue($settings->isDevelopment());
         self::assertSame('Fixture app', $settings->get('APP_NAME'));
-        self::assertSame('skel_dev', $settings->get('DB_NAME'));
+        self::assertSame(Project::DEVELOPMENT_DATABASE, $settings->get('DB_NAME'));
 
         $_ENV['APP_NAME'] = 'PHP environment';
         $_SERVER['APP_NAME'] = 'PHP server';
@@ -91,33 +92,33 @@ final class SettingsTest extends TestCase
 
     public function testTestingLoadsItsOwnFileWithProcessOverrides(): void
     {
-        $this->writeEnvironment('.env', "APP_ENV=testing\nDB_NAME=skel_dev\nTEST_DB_NAME=wrong_schema\n");
-        $this->writeEnvironment('.env.test', "APP_NAME=Test\nTEST_DB_NAME=skel_test\nTEST_DB_PORT=3306\n");
+        $this->writeEnvironment('.env', "APP_ENV=testing\nDB_NAME=" . Project::DEVELOPMENT_DATABASE . "\nTEST_DB_NAME=wrong_schema\n");
+        $this->writeEnvironment('.env.test', "APP_NAME=Test\nTEST_DB_NAME=" . Project::TEST_DATABASE . "\nTEST_DB_PORT=3306\n");
         putenv('TEST_DB_PORT=3307');
 
         $settings = Settings::load($this->directory);
 
         self::assertTrue($settings->isTesting());
         self::assertSame('Test', $settings->get('APP_NAME'));
-        self::assertSame('skel_test', $settings->get('TEST_DB_NAME'));
+        self::assertSame(Project::TEST_DATABASE, $settings->get('TEST_DB_NAME'));
         self::assertSame(3307, $settings->port('TEST_DB_PORT', 3306));
         self::assertSame('', $settings->get('DB_NAME'));
     }
 
     public function testTestingRejectsDevelopmentSchemaBeforeConnecting(): void
     {
-        $this->writeEnvironment('.env.test', "TEST_DB_NAME=skel_test\n");
-        putenv('TEST_DB_NAME=skel_dev');
+        $this->writeEnvironment('.env.test', 'TEST_DB_NAME=' . Project::TEST_DATABASE . "\n");
+        putenv('TEST_DB_NAME=' . Project::DEVELOPMENT_DATABASE);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('TEST_DB_NAME must be skel_test.');
+        $this->expectExceptionMessage('TEST_DB_NAME must be ' . Project::TEST_DATABASE . '.');
         PdoFactory::create(Settings::load($this->directory, 'testing'));
     }
 
     public function testTestingDoesNotFallBackToDevelopmentCredentials(): void
     {
-        $this->writeEnvironment('.env.test', "TEST_DB_NAME=skel_test\n");
-        putenv('DB_NAME=skel_dev');
+        $this->writeEnvironment('.env.test', 'TEST_DB_NAME=' . Project::TEST_DATABASE . "\n");
+        putenv('DB_NAME=' . Project::DEVELOPMENT_DATABASE);
         putenv('DB_USER=fixture-dev-user');
         putenv('DB_PASS=fixture-dev-password');
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use App\Config\Project;
 use App\Config\Settings;
 use App\Database\PdoFactory;
 use Dotenv\Exception\ExceptionInterface as DotenvException;
@@ -28,33 +29,33 @@ final class MySqlTest extends TestCase
         }
 
         self::assertTrue($settings->isTesting(), 'The MySQL suite requires APP_ENV=testing.');
-        self::assertTrue($settings->get('TEST_DB_NAME') === 'skel_test', 'Configure TEST_DB_NAME=skel_test.');
-        self::assertTrue($settings->get('TEST_DB_USER') === 'skel_test', 'Use the scoped skel_test account.');
+        self::assertTrue($settings->get('TEST_DB_NAME') === Project::TEST_DATABASE, 'Configure TEST_DB_NAME=' . Project::TEST_DATABASE . '.');
+        self::assertTrue($settings->get('TEST_DB_USER') === Project::TEST_DATABASE, 'Use the scoped ' . Project::TEST_DATABASE . ' account.');
 
         try {
             $this->connection = PdoFactory::create($settings);
         } catch (InvalidArgumentException | PDOException) {
-            self::fail('Could not connect to skel_test. Check the test MySQL configuration and server availability.');
+            self::fail('Could not connect to ' . Project::TEST_DATABASE . '. Check the test MySQL configuration and server availability.');
         }
 
-        self::assertSame('skel_test', $this->connection->query('SELECT DATABASE()')->fetchColumn());
+        self::assertSame(Project::TEST_DATABASE, $this->connection->query('SELECT DATABASE()')->fetchColumn());
     }
 
     public function testTestAccountGrantsAreLimitedToTheTestSchema(): void
     {
         $grants = $this->connection->query('SHOW GRANTS FOR CURRENT_USER')->fetchAll(PDO::FETCH_COLUMN);
         $partialRevokes = (bool) $this->connection->query('SELECT @@GLOBAL.partial_revokes')->fetchColumn();
-        $schema = $partialRevokes ? 'skel_test' : 'skel\\_test';
+        $schema = $partialRevokes ? Project::TEST_DATABASE : str_replace('_', '\\_', Project::TEST_DATABASE);
         $hasTestGrant = false;
 
         foreach ($grants as $grant) {
             $isTestGrant = str_contains($grant, " ON `{$schema}`.* TO ");
-            self::assertTrue($isTestGrant || str_starts_with($grant, 'GRANT USAGE ON *.* TO '), 'Found a grant outside skel_test.');
+            self::assertTrue($isTestGrant || str_starts_with($grant, 'GRANT USAGE ON *.* TO '), 'Found a grant outside ' . Project::TEST_DATABASE . '.');
             self::assertFalse(str_contains($grant, ' WITH GRANT OPTION'), 'The test account can delegate grants.');
             $hasTestGrant = $hasTestGrant || $isTestGrant;
         }
 
-        self::assertTrue($hasTestGrant, 'Missing privileges on skel_test.');
+        self::assertTrue($hasTestGrant, 'Missing privileges on ' . Project::TEST_DATABASE . '.');
     }
 
     public function testPdoUsesNativePreparedStatementsAndUtf8mb4(): void
@@ -97,7 +98,7 @@ final class MySqlTest extends TestCase
         fclose($pipes[1]);
 
         self::assertSame(0, proc_close($process), "Testing migration {$command} failed.");
-        self::assertTrue(str_contains($output, 'Database: skel_test (testing)'), 'Unexpected migration target.');
+        self::assertTrue(str_contains($output, 'Database: ' . Project::TEST_DATABASE . ' (testing)'), 'Unexpected migration target.');
     }
 
     private function migrationHistory(): array

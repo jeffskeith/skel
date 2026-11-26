@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Http;
 
 use App\AppFactory;
+use App\Config\Project;
 use App\Config\Settings;
 use LogicException;
 use Monolog\Handler\StreamHandler;
@@ -24,7 +25,7 @@ final class ApplicationTest extends TestCase
         $settings = Settings::load(__DIR__);
         $request = (new ServerRequestFactory())->createServerRequest('GET', '/');
         $response = AppFactory::create($settings)->handle($request);
-        $appName = htmlspecialchars($settings->get('APP_NAME', 'skel'), ENT_QUOTES, 'UTF-8');
+        $appName = htmlspecialchars($settings->get('APP_NAME', Project::NAME), ENT_QUOTES, 'UTF-8');
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('text/html; charset=utf-8', $response->getHeaderLine('Content-Type'));

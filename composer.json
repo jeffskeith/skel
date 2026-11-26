@@ -1,12 +1,16 @@
 {
-    "name": "jeffskeith/PROJECT_NAME",
-    "description": "PROJECT_DESCRIPTION",
+    "name": "jeffskeith/skel",
+    "description": "Reusable PHP and MySQL application skeleton",
     "type": "project",
     "license": "proprietary",
     "require": {
-        "php": "^8.1",
+        "php": "^8.3",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
         "guzzlehttp/guzzle": "^7.10",
+        "monolog/monolog": "^3.0",
         "php-di/php-di": "^7.0",
+        "robmorgan/phinx": "^0.16.0",
         "slim/psr7": "^1.6",
         "slim/slim": "^4.12",
         "slim/twig-view": "^3.4",
@@ -14,7 +18,7 @@
         "vlucas/phpdotenv": "^5.5"
     },
     "require-dev": {
-        "phpunit/phpunit": "^10.5"
+        "phpunit/phpunit": "^12.5"
     },
     "autoload": {
         "psr-4": {
@@ -28,6 +32,9 @@
     },
     "config": {
         "optimize-autoloader": true,
+        "platform": {
+            "php": "8.3.0"
+        },
         "sort-packages": true
     }
 }
